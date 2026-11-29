@@ -2,6 +2,13 @@
 
 All notable changes to the TrailsBI visual for Power BI.
 
+## 1.4.0 - 2026-11-29
+
+- The page from trailsbi 1.7.1:
+  - **Filter chip.** A table written with `trailsbi --embed --filter FILE` leaves test pages, scratch reports or debug visuals out of the analysis.
+  - Health and AI Readiness cards show the name, its table and chips such as relationship key or calculated, with the same DAX or M and Lineage buttons as the Model view.
+  - AI Readiness follows Microsoft's current Copilot guidance: structural readiness, Microsoft's order of categories, the AI data schema, and new checks.
+
 ## 1.3.0 - 2026-11-12
 
 - The page from trailsbi 1.5.2:

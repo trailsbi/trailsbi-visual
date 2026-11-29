@@ -121,6 +121,11 @@ def main() -> int:
     for name in ("dxDownload", "switchTab", "openTab", "toast"):
         if f"function {name}(" not in script:
             raise SystemExit(f"The page no longer defines {name}(); update the hooks in tools/import_page.py")
+    # A visual cannot hand the viewer a file, so the page's Cleanup (whose point is saving a
+    # filter file) stays off: the page hides it when CAN_DOWNLOAD is false.
+    if script.count("var CAN_DOWNLOAD = true;") != 1:
+        raise SystemExit("The page no longer defines CAN_DOWNLOAD; update the Cleanup hook in tools/import_page.py")
+    script = script.replace("var CAN_DOWNLOAD = true;", "var CAN_DOWNLOAD = false;")
 
     icons_js = json.dumps(json.dumps(icons.icon_trees()).replace("<", "\\u003c"))
     tree = body_tree(fill(body))
@@ -133,6 +138,7 @@ export const PAGE_BODY = {json.dumps(tree, ensure_ascii=False)};
 export const PAGE_ICONS = {icons_js};
 
 /** Runs the TrailsBI page script against the markup already in the document.
+ *  CAN_DOWNLOAD is false here, so the page's Cleanup is hidden.
  *  hooks.download(name, blob, toast) replaces the page's own file download.
  *  hooks.canOpen(view) decides whether a view may open; when it says no,
  *  hooks.blocked(view, toast) is told instead. Returns {{ open(view), current() }}. */

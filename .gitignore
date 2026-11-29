@@ -4,3 +4,4 @@ dist/
 webpack.statistics.*.html
 *.pbiviz
 __pycache__/
+docs/superpowers

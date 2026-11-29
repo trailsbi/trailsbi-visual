@@ -105,6 +105,26 @@ const srcdoc = `<!doctype html><html><head><meta charset="utf-8"><style>html,bod
   }
   await fa.click('button[data-tab="graph"]');
 
+  // Cleanup saves a filter file, which a visual cannot: the import switches it off.
+  await fa.click('button[data-tab="report"]'); await page.waitForTimeout(400);
+  check("Cleanup is hidden in the visual", await fa.$eval("#cleanBtn", b => b.hidden).catch(() => false));
+  // Data A was built with --filter: the chip opens what the filter left out.
+  const filterPop = async f => {
+    const chip = await f.$("#filterChip:not([hidden])");
+    if (!chip) return "no Filter chip";
+    await chip.click(); await page.waitForTimeout(300);
+    const open = await f.$eval("#filterPop", d => d.open);
+    const text = open ? await f.innerText("#filterPop") : "";
+    await page.keyboard.press("Escape"); await page.waitForTimeout(200);
+    const closed = !(await f.$eval("#filterPop", d => d.open));
+    return open && /Detail/.test(text) && closed ? "" : `open ${open}, closed ${closed}, text ${text.slice(0, 60)}`;
+  };
+  {
+    const problem = await filterPop(fa);
+    check("the Filter chip opens what the filter left out", !problem, problem);
+  }
+  await fa.click('button[data-tab="graph"]');
+
   // Every scrolling area must scroll with the mouse wheel, as it does in the HTML report.
   const scrollAreas = [
     ["graph", "#canvas", "lineage canvas"],
@@ -173,6 +193,7 @@ const srcdoc = `<!doctype html><html><head><meta charset="utf-8"><style>html,bod
     check("new data rebuilds the page", titleB !== titleA, titleB);
     check("old listeners are removed on rebuild", listenersB === listenersA, `${listenersA} -> ${listenersB}`);
     check("nothing from the old page is left behind", !/not available inside Power BI/.test(await frame().innerText("body")));
+    check("no filter, no Filter chip", await frame().$eval("#filterChip", c => c.hidden).catch(() => false), "the page has no #filterChip");
     await shot("3-second-data");
   }
 
@@ -198,6 +219,10 @@ const srcdoc = `<!doctype html><html><head><meta charset="utf-8"><style>html,bod
     await shot("4-pages-hidden");
     await update(a, { pages: { model: false, reports: false, health: false, ai: false } });
     check("one page left: the rail is hidden", await frame().$eval(".rail", r => r.hidden) && await frame().$eval("#tab-graph", s => s.offsetHeight > 100));
+    {
+      const problem = await filterPop(frame());
+      check("the Filter chip works with Reports switched off", !problem, problem);
+    }
     await shot("4-lineage-only");
     await update(a, { pages: { lineage: false, model: false, reports: false, health: false, ai: false } });
     check("all pages off: says how to turn one back on", /All pages are hidden/.test(await frame().innerText("body")));
