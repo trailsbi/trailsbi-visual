@@ -108,6 +108,17 @@ const srcdoc = `<!doctype html><html><head><meta charset="utf-8"><style>html,bod
   // Cleanup saves a filter file, which a visual cannot: the import switches it off.
   await fa.click('button[data-tab="report"]'); await page.waitForTimeout(400);
   check("Cleanup is hidden in the visual", await fa.$eval("#cleanBtn", b => b.hidden).catch(() => false));
+  // A later page might reach Cleanup some other way: even a forced click must not open it.
+  {
+    const opened = await fa.evaluate(() => {
+      const b = document.getElementById("cleanBtn");
+      if (!b) return "no #cleanBtn";
+      b.hidden = false; b.disabled = false; b.click(); b.hidden = true;
+      const bar = document.getElementById("cleanBar");
+      return bar && !bar.hidden && bar.offsetHeight > 0 ? "the Cleanup bar opened" : "";
+    });
+    check("Cleanup stays shut even when its button is forced", !opened, opened);
+  }
   // Data A was built with --filter: the chip opens what the filter left out.
   const filterPop = async f => {
     const chip = await f.$("#filterChip:not([hidden])");
@@ -194,6 +205,16 @@ const srcdoc = `<!doctype html><html><head><meta charset="utf-8"><style>html,bod
     check("old listeners are removed on rebuild", listenersB === listenersA, `${listenersA} -> ${listenersB}`);
     check("nothing from the old page is left behind", !/not available inside Power BI/.test(await frame().innerText("body")));
     check("no filter, no Filter chip", await frame().$eval("#filterChip", c => c.hidden).catch(() => false), "the page has no #filterChip");
+    // Without a filter the toolbar is as in 1.3.0: nothing to show on Reports, Health and AI Readiness.
+    {
+      const shown = [];
+      for (const tab of ["report", "health", "ai"]) {
+        await frame().click(`button[data-tab="${tab}"]`); await page.waitForTimeout(300);
+        if (!(await frame().$eval("#toolbar", t => t.hidden))) shown.push(tab);
+      }
+      await frame().click('button[data-tab="graph"]');
+      check("no filter: no toolbar on Reports, Health and AI Readiness", !shown.length, shown.length ? "shown on " + shown.join(", ") : "");
+    }
     await shot("3-second-data");
   }
 

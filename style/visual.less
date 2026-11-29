@@ -13,6 +13,12 @@
     min-height: 0;
 }
 
+// Cleanup saves a filter file, which a visual cannot: its controls never show here,
+// even if a later page reaches them another way (tools/import_page.py also keeps it off).
+.trailsbi-root {
+    #cleanBtn, #cleanBar, #cleanSaved, #cleanPop { display: none !important; }
+}
+
 .trailsbi-message {
     display: flex;
     flex-direction: column;
