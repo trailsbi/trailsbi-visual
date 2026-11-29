@@ -367,8 +367,10 @@ const srcdoc = `<!doctype html><html><head><meta charset="utf-8"><style>html,bod
     });
     check("the graph view draws the lineage as a network", drawn.w > 100 && drawn.ink > 200, JSON.stringify(drawn));
     const z0 = await f.textContent("#zLevel");
+    // Wheel over the middle of the canvas: a fixed point falls outside a small visual.
     const box = await page.$eval("#v", v => { const r = v.getBoundingClientRect(); return { x: r.x, y: r.y }; });
-    await page.mouse.move(box.x + 600, box.y + 450); await page.mouse.wheel(0, -400); await page.waitForTimeout(400);
+    const cv = await f.$eval("#gcanvas", c => { const r = c.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    await page.mouse.move(box.x + cv.x, box.y + cv.y); await page.mouse.wheel(0, -400); await page.waitForTimeout(400);
     check("the wheel zooms the graph", (await f.textContent("#zLevel")) !== z0, z0 + " -> " + (await f.textContent("#zLevel")));
     await f.fill("#q", "a"); await f.press("#q", "Enter"); await page.waitForTimeout(800);
     await f.press("#q", "Escape");
